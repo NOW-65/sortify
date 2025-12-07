@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sortify | Profile</title>
+  <link rel="stylesheet" href="flush-content.css" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body class="profile-bg">
+
+  <!-- Модальное окно -->
+  <div class="modal-overlay hidden" id="modal-overlay"></div>
+  <div class="modal hidden" id="modal">
+    <h3 id="modal-title">Edit</h3>
+    <input type="text" id="modal-input" placeholder="Type here..." />
+    <div class="modal-buttons">
+      <button class="btn secondary" id="modal-cancel">Cancel</button>
+      <button class="btn primary" id="modal-save">Save</button>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="logo-area">
+      <span class="logo-icon">♻️</span>
+      <div class="logo-text">
+        <h1>Sortify</h1>
+        <p class="motto">Learn. Play. Recycle.</p>
+      </div>
+    </div>
+    <button class="nav-toggle" aria-label="Toggle menu">☰</button>
+    <nav class="main-nav">
+      <a href="index.html" class="nav-link active">Home</a>
+      <a href="learn.html" class="nav-link">Learn</a>
+      <a href="games.html" class="nav-link">Games</a>
+      <a href="recognition.html" class="nav-link">Recycle Helper</a>
+      <a href="profile.html" class="nav-link">Profile</a>
+      <a href="about.html" class="nav-link">About</a>
+    </nav>
+  </header>
+
+  
+
+  <!-- Main -->
+  <main class="page profile-page social-profile">
+    <section class="profile-header-card">
+      <div class="profile-avatar-wrap">
+        <div class="profile-avatar">👤</div>
+      </div>
+
+      <div class="profile-info-text">
+        <h2 id="profile-username">Guest</h2>
+        <p class="bio" id="profile-bio">Your bio is empty. Add something!</p>
+
+        <div class="social-actions">
+          <button class="btn primary" id="signin-btn">Sign In</button>
+          <button class="btn secondary" id="edit-bio-btn">Edit Bio</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="profile-stats-social">
+      <div class="stat-block">
+        <span class="stat-number" id="profile-best-quiz">0</span>
+        <span class="stat-label">Best Quiz</span>
+      </div>
+
+      <div class="stat-block">
+        <span class="stat-number" id="profile-best-drag">0</span>
+        <span class="stat-label">Best Drag</span>
+      </div>
+
+      <div class="stat-block">
+        <span class="stat-number" id="profile-best-timed">0</span>
+        <span class="stat-label">Best Timed</span>
+      </div>
+    </section>
+
+    <section class="profile-lists-social">
+      <div class="social-card">
+        <h3>🏆 Achievements</h3>
+        <ul id="achievement-list" class="achievement-list"></ul>
+      </div>
+
+      <div class="social-card">
+        <h3>📊 Ranking</h3>
+        <ol id="ranking-list" class="social-list"></ol>
+      </div>
+    </section>
+
+    <!-- Test buttons for games -->
+    <section class="test-games">
+      <h3>Test Games</h3>
+      <button class="btn primary" id="finish-quiz-btn">Finish Quiz (100)</button>
+      <button class="btn primary" id="finish-drag-btn">Finish Drag (80)</button>
+      <button class="btn primary" id="finish-timed-btn">Finish Timed (90)</button>
+    </section>
+
+
+  </main>
+
+  <footer class="site-footer">
+    <p>Sortify — Learn. Play. Recycle. &middot; Created by 3A</p>
+  </footer>
+
+  <!-- Firebase (modular) initialization -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+
+    // Your web app's Firebase configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyCWoQ2zRAsANTjXvuG5MtUoK_BKZgz8MY8",
+      authDomain: "sortify-3fe3f.firebaseapp.com",
+      projectId: "sortify-3fe3f",
+      storageBucket: "sortify-3fe3f.firebasestorage.app",
+      messagingSenderId: "311561194538",
+      appId: "1:311561194538:web:f5a91376c0c5e1da838753"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Expose to global scope so non-module scripts can access useful helpers
+    window.firebaseApp = app;
+    window.auth = auth;
+    window.db = db;
+
+    // Expose auth/firestore helper functions (wrap modular APIs so non-module code can call them)
+    window.firebase = {
+      app,
+      auth,
+      db,
+      createUserWithEmailAndPassword: (email, pw) => createUserWithEmailAndPassword(auth, email, pw),
+      signInWithEmailAndPassword: (email, pw) => signInWithEmailAndPassword(auth, email, pw),
+      signOut: () => signOut(auth),
+      onAuthStateChanged: (cb) => onAuthStateChanged(auth, cb),
+      doc: (...args) => doc(db, ...args),
+      setDoc: (docRef, data) => setDoc(docRef, data),
+      getDoc: (docRef) => getDoc(docRef),
+      updateDoc: (docRef, data) => updateDoc(docRef, data),
+    };
+
+    // Indicate initialization to the page
+    const statusEl = document.getElementById('firebase-status');
+    if (statusEl) statusEl.textContent = 'Firebase: initialized';
+  </script>
+
+  <button class="back-to-top" id="back-to-top">↑ Back to top</button>
+  <script src="achievements.js"></script>
+  <script src="script.js"></script>
+
+</body>
+</html>
+
+

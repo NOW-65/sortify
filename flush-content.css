@@ -1,0 +1,21 @@
+/* Content flush rules - ensures content starts immediately after menu with zero gap */
+
+main {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+main > * {
+  margin-top: 0 !important;
+}
+
+.page-header,
+.hero {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+.page {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}

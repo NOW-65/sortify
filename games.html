@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sortify | Games</title>
+  <link rel="stylesheet" href="flush-content.css" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body class="games-bg">
+  <header class="site-header">
+    <div class="logo-area">
+      <span class="logo-icon">♻️</span>
+      <div class="logo-text">
+        <h1>Sortify</h1>
+        <p class="motto">Learn. Play. Recycle.</p>
+      </div>
+    </div>
+    <button class="nav-toggle" aria-label="Toggle menu">☰</button>
+    <nav class="main-nav">
+      <a href="index.html" class="nav-link">Home</a>
+      <a href="learn.html" class="nav-link">Learn</a>
+      <a href="games.html" class="nav-link">Games</a>
+      <a href="recognition.html" class="nav-link">Recycle Helper</a>
+      <a href="profile.html" class="nav-link">Profile</a>
+      <a href="about.html" class="nav-link">About</a>
+    </nav>
+  </header>
+
+  <main class="page games-page">
+    <section class="page-header">
+      <h2>Games</h2>
+      <p>Choose a game and challenge yourself to become a recycling expert!</p>
+    </section>
+
+    <section class="card game-selector">
+      <h3>Choose a game</h3>
+      <div class="game-selector-buttons">
+        <button class="btn secondary game-select-btn" data-game="quiz">
+          <div class="game-select-content">
+            <img src="test_game.png" alt="Knowledge Test game" class="game-image" />
+            <p class="game-name">Knowledge Test</p>
+          </div>
+        </button>
+        <button class="btn secondary game-select-btn" data-game="drag">
+          <div class="game-select-content">
+            <img src="drag_game.jpg" alt="Drag &amp; Drop game" class="game-image" />
+            <p class="game-name">Drag &amp; Drop</p>
+          </div>
+        </button>
+        <button class="btn secondary game-select-btn" data-game="timed">
+          <div class="game-select-content">
+            <img src="time_game.jpg" alt="Timed Challenge game" class="game-image" />
+            <p class="game-name">Timed Challenge</p>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- Game 1: Knowledge Test -->
+    <section class="card game-card hidden" id="quiz-game">
+      <div class="game-head">
+        <img src="https://images.unsplash.com/photo-1523580846011-d3a5bc25702b?auto=format&fit=crop&w=800&q=80" alt="Quiz game illustration" class="game-image" />
+        <div>
+          <h3>Knowledge Test</h3>
+          <p>Read each question and pick one answer. Click “Submit answers” at the end to see your score.</p>
+        </div>
+      </div>
+      <p class="game-name">Knowledge Test</p>
+      <div id="quiz-container"></div>
+      <button class="btn primary" id="quiz-submit">Submit Answers</button>
+      <p id="quiz-result" class="game-result hidden"></p>
+    </section>
+
+    <!-- Game 2: Drag and Drop -->
+    <section class="card game-card hidden" id="drag-game">
+      <div class="game-head">
+        <img src="https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?auto=format&fit=crop&w=800&q=80" alt="Drag and drop sorting game" class="game-image" />
+        <div>
+          <h3>Drag &amp; Drop Sorting</h3>
+          <p>Drag each item on the left and drop it on the correct bin on the right.</p>
+        </div>
+      </div>
+      <p class="game-name">Drag &amp; Drop Sorting</p>
+      <div class="drag-area">
+        <div class="drag-items" id="drag-items"></div>
+        <div class="drop-bins">
+          <div class="drop-bin" data-bin="plastic">Plastic</div>
+          <div class="drop-bin" data-bin="paper">Paper</div>
+          <div class="drop-bin" data-bin="glass">Glass</div>
+          <div class="drop-bin" data-bin="organic">Organic</div>
+        </div>
+      </div>
+      <button class="btn secondary" id="drag-reset">Reset Items</button>
+      <p id="drag-result" class="game-result hidden"></p>
+    </section>
+
+    <!-- Game 3: Timed Challenge -->
+    <section class="card game-card hidden" id="timed-game">
+      <div class="game-head">
+        <img src="timed_game.png" alt="Timed challenge game" class="game-image" />
+        <div>
+          <h3>Timed Challenge</h3>
+          <p>Click “Start challenge”, then quickly click the correct bin button for each item name shown.</p>
+        </div>
+      </div>
+      <p class="game-name">Timed Challenge</p>
+      <div class="timed-info">
+        <span>Time left: <strong id="time-remaining">30</strong>s</span>
+        <span>Score: <strong id="timed-score">0</strong></span>
+      </div>
+      <div id="timed-item" class="timed-item">Press Start to begin</div>
+      <div class="timed-buttons">
+        <button class="btn ghost timed-choice" data-bin="plastic">Plastic</button>
+        <button class="btn ghost timed-choice" data-bin="paper">Paper</button>
+        <button class="btn ghost timed-choice" data-bin="glass">Glass</button>
+        <button class="btn ghost timed-choice" data-bin="organic">Organic</button>
+        <button class="btn ghost timed-choice" data-bin="metal">Metal</button>
+        <button class="btn ghost timed-choice" data-bin="hazardous">Hazardous</button>
+      </div>
+      <button class="btn primary" id="timed-start">Start Challenge</button>
+      <p id="timed-result" class="game-result hidden"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Sortify — Learn. Play. Recycle. &middot; Created by 3A</p>
+  </footer>
+
+  <button class="back-to-top" id="back-to-top">↑ Back to top</button>
+
+  <script src="script.js"></script>
+  
+</body>
+</html>
+
+
+
+

@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sortify | Recycle Helper</title>
+  <link rel="stylesheet" href="flush-content.css" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- TensorFlow.js и модели -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.9.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd"></script>
+  <style>
+    .hidden { display: none; }
+    #image-preview img { 
+      max-width: 100%; 
+      height: auto;
+      max-height: 300px;
+      object-fit: contain;
+    }
+    #recognition-result { 
+      white-space: pre-line; 
+      margin-top: 1rem;
+      padding: 1rem;
+      background: rgba(255,255,255,0.9);
+      border-radius: 8px;
+      border-left: 4px solid #4CAF50;
+    }
+    .loading { 
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(0,0,0,.1);
+      border-radius: 50%;
+      border-top-color: #4CAF50;
+      animation: spin 1s ease-in-out infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .confidence-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      background: #4CAF50;
+      color: white;
+      border-radius: 12px;
+      font-size: 0.8em;
+      margin-left: 5px;
+    }
+    .detection-results {
+      margin-top: 15px;
+      max-height: 200px;
+      overflow-y: auto;
+      border: 1px solid #eee;
+      padding: 10px;
+      border-radius: 5px;
+    }
+    .detection-item {
+      padding: 8px;
+      border-bottom: 1px solid #eee;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    .detection-item:hover {
+      background: #f0f8ff;
+    }
+    .selected {
+      background: #e8f5e9;
+      border-left: 3px solid #4CAF50;
+    }
+    .hint {
+      font-size: 0.9em;
+      color: #666;
+      margin-top: 5px;
+    }
+    .method-panel {
+      margin: 15px 0;
+    }
+    .model-status {
+      font-size: 0.85em;
+      padding: 4px 8px;
+      border-radius: 4px;
+      background: #e3f2fd;
+      color: #1565c0;
+      display: inline-block;
+      margin-left: 10px;
+    }
+    .back-to-top {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #4CAF50;
+      color: white;
+      border: none;
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1.2rem;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      transition: all 0.3s;
+      display: none;
+      z-index: 1000;
+    }
+    .back-to-top:hover {
+      background: #388e3c;
+      transform: translateY(-3px);
+    }
+    .nav-toggle {
+      display: none;
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+    @media (max-width: 768px) {
+      .nav-toggle {
+        display: block;
+      }
+      .main-nav {
+        position: fixed;
+        top: 70px;
+        left: 0;
+        right: 0;
+        background: white;
+        flex-direction: column;
+        padding: 1rem;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        display: none;
+      }
+      .main-nav.active {
+        display: flex;
+      }
+    }
+  </style>
+</head>
+<body class="helper-bg">
+  <header class="site-header">
+    <div class="logo-area">
+      <span class="logo-icon">♻️</span>
+      <div class="logo-text">
+        <h1>Sortify</h1>
+        <p class="motto">Learn. Play. Recycle.</p>
+      </div>
+    </div>
+    <button class="nav-toggle" aria-label="Toggle menu">☰</button>
+    <nav class="main-nav">
+      <a href="index.html" class="nav-link">Home</a>
+      <a href="learn.html" class="nav-link">Learn</a>
+      <a href="games.html" class="nav-link">Games</a>
+      <a href="recognition.html" class="nav-link active">Recycle Helper</a>
+      <a href="profile.html" class="nav-link">Profile</a>
+      <a href="about.html" class="nav-link">About</a>
+    </nav>
+  </header>
+
+  <main class="page recognition-page">
+    <section class="page-header">
+      <h2>Recycle Helper <span class="model-status" id="model-status">Loading AI Model...</span></h2>
+      <p>Upload or take a photo of waste to get recycling suggestions</p>
+    </section>
+
+    <section class="recycler-card-bg">
+      <section class="card recognition-card">
+        <div class="recognition-grid">
+          <div class="recognition-inputs">
+            <h3>How do you want to check your item?</h3>
+            <div class="method-options">
+              <label><input type="radio" name="method" value="upload" checked /> Upload a photo</label>
+              <label><input type="radio" name="method" value="camera" /> Take a photo</label>
+              <label><input type="radio" name="method" value="type" /> Choose item type</label>
+            </div>
+
+            <div id="method-upload" class="method-panel">
+              <input type="file" id="waste-image" accept="image/*" />
+              <p class="hint">Upload a clear photo of the waste item</p>
+            </div>
+
+            <div id="method-camera" class="method-panel hidden">
+              <input type="file" id="waste-camera" accept="image/*" capture="environment" />
+              <p class="hint">On mobile, this opens your camera to take a new photo</p>
+            </div>
+
+            <div id="method-type" class="method-panel hidden">
+              <select id="manual-type">
+                <option value="">Select a type...</option>
+                <option value="plastic bottle">Plastic bottle</option>
+                <option value="paper">Paper / cardboard</option>
+                <option value="glass bottle">Glass bottle</option>
+                <option value="metal can">Metal can</option>
+                <option value="food scraps">Food scraps</option>
+                <option value="battery">Battery</option>
+                <option value="electronics">Electronics</option>
+                <option value="textile">Textile / Clothes</option>
+              </select>
+            </div>
+
+            <button class="btn primary" id="recognize-btn">
+              <span id="btn-text">Analyze Image</span>
+              <span id="loading-indicator" class="hidden loading"></span>
+            </button>
+
+            <div id="image-preview" class="image-preview">
+              <p>No image selected</p>
+            </div>
+
+            <div id="detection-results" class="detection-results hidden">
+              <h4>Detected Objects:</h4>
+              <div id="detections-list"></div>
+            </div>
+
+            <div id="recognition-result" class="recognition-result">
+              <!-- Results will appear here -->
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Sortify — Learn. Play. Recycle. &middot; Created by 3A</p>
+  </footer>
+
+  <button class="back-to-top" id="back-to-top">↑</button>
+
+  <script>
+    // Force English locale
+    document.documentElement.lang = 'en';
+    navigator.language = 'en-US';
+
+    // AI Model
+    let model = null;
+    let isLoading = false;
+    let isModelLoaded = false;
+
+    // Load COCO-SSD model
+    async function loadModel() {
+      const statusEl = document.getElementById('model-status');
+      try {
+        statusEl.textContent = "Loading AI Model...";
+        
+        model = await cocoSsd.load();
+        
+        isModelLoaded = true;
+        statusEl.textContent = "✓ AI Model Ready";
+        statusEl.style.background = "#e8f5e9";
+        statusEl.style.color = "#2e7d32";
+        
+      } catch (error) {
+        console.error("Error loading model:", error);
+        statusEl.textContent = "⚠ Model Failed to Load";
+        statusEl.style.background = "#ffebee";
+        statusEl.style.color = "#c62828";
+      }
+    }
+
+    // Initialize model
+    loadModel();
+
+    // Mobile menu toggle
+    const navToggle = document.querySelector('.nav-toggle');
+    const mainNav = document.querySelector('.main-nav');
+    
+    if (navToggle && mainNav) {
+      navToggle.addEventListener('click', () => {
+        mainNav.classList.toggle('active');
+      });
+    }
+
+    // Back to top button
+    const backToTopBtn = document.getElementById('back-to-top');
+    
+    window.addEventListener('scroll', () => {
+      if (window.pageYOffset > 300) {
+        backToTopBtn.style.display = 'block';
+      } else {
+        backToTopBtn.style.display = 'none';
+      }
+    });
+    
+    backToTopBtn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Method selection
+    const methodRadios = document.querySelectorAll('input[name="method"]');
+    const panels = {
+      upload: document.getElementById('method-upload'),
+      camera: document.getElementById('method-camera'),
+      type: document.getElementById('method-type')
+    };
+    
+    methodRadios.forEach(radio => {
+      radio.addEventListener('change', () => {
+        Object.values(panels).forEach(p => p.classList.add('hidden'));
+        panels[radio.value].classList.remove('hidden');
+      });
+    });
+
+    // Image preview
+    const wasteImageInput = document.getElementById('waste-image');
+    const wasteCameraInput = document.getElementById('waste-camera');
+    const imagePreview = document.getElementById('image-preview');
+
+    function updateImagePreview(file) {
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          imagePreview.innerHTML = `<img id="preview-img" src="${e.target.result}" alt="Preview" />`;
+          imagePreview.classList.remove('hidden');
+          
+          // Clear previous results
+          document.getElementById('detection-results').classList.add('hidden');
+          document.getElementById('recognition-result').innerHTML = '';
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    wasteImageInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        updateImagePreview(e.target.files[0]);
+      }
+    });
+
+    wasteCameraInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        updateImagePreview(e.target.files[0]);
+      }
+    });
+
+    // WASTE CLASSIFICATION FUNCTION
+    function classifyWasteItem(objectName, confidence) {
+      const name = objectName.toLowerCase();
+      
+      // PLASTIC
+      if (name.includes("bottle") || name.includes("plastic") || 
+          name.includes("container") || name.includes("pack") || 
+          name.includes("wrapper") || name.includes("bag") ||
+          name.includes("cup") || name.includes("straw") ||
+          name.includes("utensil") || name.includes("lid") ||
+          name.includes("tub") || name.includes("jug")) {
+        return {
+          category: "plastic",
+          suggestion: "♻️ PLASTIC: Rinse if dirty and recycle in plastic bin",
+          emoji: "♻️"
+        };
+      }
+      
+      // PAPER
+      if (name.includes("paper") || name.includes("cardboard") || 
+          name.includes("newspaper") || name.includes("magazine") ||
+          name.includes("box") || name.includes("carton") ||
+          name.includes("book") || name.includes("envelope") ||
+          name.includes("notebook") || name.includes("folder")) {
+        return {
+          category: "paper",
+          suggestion: "📄 PAPER: Flatten boxes and recycle in paper bin",
+          emoji: "📄"
+        };
+      }
+      
+      // METAL
+      if (name.includes("can") || name.includes("metal") || 
+          name.includes("aluminum") || name.includes("tin") ||
+          name.includes("foil") || name.includes("soda") ||
+          name.includes("beer") || name.includes("steel") ||
+          name.includes("knife") || name.includes("fork") ||
+          name.includes("spoon")) {
+        return {
+          category: "metal",
+          suggestion: "🥫 METAL: Rinse clean and recycle in metal bin",
+          emoji: "🥫"
+        };
+      }
+      
+      // GLASS
+      if (name.includes("glass") || name.includes("bottle") || 
+          name.includes("jar") || name.includes("wine") ||
+          name.includes("beer") || name.includes("perfume") ||
+          name.includes("drinking glass")) {
+        return {
+          category: "glass",
+          suggestion: "🥃 GLASS: Rinse well and recycle in glass bin",
+          emoji: "🥃"
+        };
+      }
+      
+      // FOOD/ORGANIC
+      if (name.includes("apple") || name.includes("banana") || 
+          name.includes("fruit") || name.includes("vegetable") ||
+          name.includes("food") || name.includes("bread") ||
+          name.includes("meat") || name.includes("cheese") ||
+          name.includes("egg") || name.includes("fish") ||
+          name.includes("orange") || name.includes("tomato") ||
+          name.includes("potato") || name.includes("carrot")) {
+        return {
+          category: "organic",
+          suggestion: "🍎 ORGANIC: Place in compost or food waste bin",
+          emoji: "🍎"
+        };
+      }
+      
+      // BATTERY
+      if (name.includes("battery") || name.includes("cell")) {
+        return {
+          category: "hazardous",
+          suggestion: "🔋 BATTERY: Special recycling required! Do not throw in regular trash",
+          emoji: "🔋"
+        };
+      }
+      
+      // ELECTRONICS
+      if (name.includes("phone") || name.includes("laptop") || 
+          name.includes("computer") || name.includes("charger") ||
+          name.includes("electronic") || name.includes("device") ||
+          name.includes("remote") || name.includes("cable") ||
+          name.includes("wire") || name.includes("headphone")) {
+        return {
+          category: "electronics",
+          suggestion: "🔌 ELECTRONICS: Take to e-waste recycling center",
+          emoji: "🔌"
+        };
+      }
+      
+      // TEXTILE
+      if (name.includes("clothing") || name.includes("shirt") || 
+          name.includes("pants") || name.includes("jeans") ||
+          name.includes("towel") || name.includes("fabric") ||
+          name.includes("textile") || name.includes("cloth") ||
+          name.includes("jacket") || name.includes("sock")) {
+        return {
+          category: "textile",
+          suggestion: "👕 TEXTILE: Donate if wearable, otherwise check textile recycling",
+          emoji: "👕"
+        };
+      }
+      
+      // DEFAULT
+      return {
+        category: "other",
+        suggestion: `Detected: "${objectName}". Please check local recycling guidelines.`,
+        emoji: "❓"
+      };
+    }
+
+    // MAIN ANALYSIS FUNCTION
+    async function analyzeImage() {
+      const method = document.querySelector('input[name="method"]:checked')?.value;
+      const resultDiv = document.getElementById('recognition-result');
+      const loadingIndicator = document.getElementById('loading-indicator');
+      const btnText = document.getElementById('btn-text');
+      const detectionsDiv = document.getElementById('detection-results');
+      const detectionsList = document.getElementById('detections-list');
+      
+      if (!method) {
+        alert("Please select a method.");
+        return;
+      }
+      
+      // Manual type selection
+      if (method === 'type') {
+        const type = document.getElementById('manual-type').value;
+        if (!type) {
+          alert("Please select a type.");
+          return;
+        }
+        
+        const classification = classifyWasteItem(type, 1.0);
+        resultDiv.innerHTML = `
+          <strong>Selected: ${type}</strong><br>
+          ${classification.suggestion}
+        `;
+        return;
+      }
+      
+      // Check image
+      const imgElement = document.getElementById('preview-img');
+      if (!imgElement || !imgElement.src || imgElement.src.startsWith('data:,')) {
+        alert("Please upload or take a photo first.");
+        return;
+      }
+      
+      // Check if model is loaded
+      if (!isModelLoaded || !model) {
+        alert("AI model is still loading. Please wait...");
+        return;
+      }
+      
+      // Show loading
+      isLoading = true;
+      loadingIndicator.classList.remove('hidden');
+      btnText.textContent = 'Analyzing...';
+      resultDiv.textContent = "Processing image...";
+      detectionsDiv.classList.add('hidden');
+      
+      try {
+        // Ensure image is loaded
+        if (!imgElement.complete || imgElement.naturalHeight === 0) {
+          await new Promise(resolve => {
+            imgElement.onload = resolve;
+            imgElement.onerror = () => {
+              resolve();
+              throw new Error("Failed to load image");
+            };
+          });
+        }
+        
+        // Run detection
+        const predictions = await model.detect(imgElement);
+        
+        // Process results
+        if (!predictions || predictions.length === 0) {
+          resultDiv.innerHTML = "No objects detected. Try a clearer photo.";
+        } else {
+          // Filter predictions with confidence > 20%
+          const goodPredictions = predictions.filter(p => p.score > 0.2);
+          
+          if (goodPredictions.length === 0) {
+            resultDiv.innerHTML = `Detected: ${predictions[0].class}. Try clearer photo.`;
+          } else {
+            // Display detected objects
+            detectionsList.innerHTML = '';
+            goodPredictions.forEach((pred, index) => {
+              const classification = classifyWasteItem(pred.class, pred.score);
+              const detectionItem = document.createElement('div');
+              detectionItem.className = 'detection-item';
+              detectionItem.innerHTML = `
+                <strong>${pred.class}</strong>
+                <span class="confidence-badge">${Math.round(pred.score * 100)}%</span>
+                <br><small>${classification.emoji} ${classification.category}</small>
+              `;
+              
+              // Click to select this item
+              detectionItem.addEventListener('click', () => {
+                document.querySelectorAll('.detection-item').forEach(item => {
+                  item.classList.remove('selected');
+                });
+                detectionItem.classList.add('selected');
+                
+                resultDiv.innerHTML = `
+                  <strong>Detected: ${pred.class}</strong><br>
+                  ${classification.suggestion}
+                `;
+              });
+              
+              detectionsList.appendChild(detectionItem);
+            });
+            
+            detectionsDiv.classList.remove('hidden');
+            
+            // Auto-select the highest confidence item
+            const firstItem = detectionsList.firstChild;
+            if (firstItem) {
+              firstItem.click();
+            }
+          }
+        }
+        
+      } catch (error) {
+        console.error("Analysis error:", error);
+        resultDiv.innerHTML = `Error analyzing image. Please try again.`;
+        
+      } finally {
+        // Hide loading
+        isLoading = false;
+        loadingIndicator.classList.add('hidden');
+        btnText.textContent = 'Analyze Image';
+      }
+    }
+
+    // Event listener for analyze button
+    document.getElementById('recognize-btn').addEventListener('click', analyzeImage);
+  </script>
+</body>
+</html>
